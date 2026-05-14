@@ -18,7 +18,7 @@ Create a `.env` file in your project root:
 ```env
 SELLAPAY_API_KEY=your_api_key_here
 SELLAPAY_API_SECRET=your_api_secret_here
-SELLAPAY_BASE_URL=https://pay.sellapay.africa/api/v1
+SELLAPAY_BASE_URL=https://pay.sellapay.co.ke/api/v1
 ```
 
 Load environment variables:
@@ -46,7 +46,7 @@ class SellapayClient:
     def __init__(self):
         self.api_key = os.getenv("SELLAPAY_API_KEY")
         self.api_secret = os.getenv("SELLAPAY_API_SECRET")
-        self.base_url = os.getenv("SELLAPAY_BASE_URL", "https://pay.sellapay.africa/api/v1")
+        self.base_url = os.getenv("SELLAPAY_BASE_URL", "https://pay.sellapay.co.ke/api/v1")
         self.token = None
         self.token_expiry = None
 

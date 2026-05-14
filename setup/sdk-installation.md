@@ -39,7 +39,7 @@ conda install -c conda-forge requests
 ```python
 import requests
 
-url = "https://pay.sellapay.africa/api/v1/authorize"
+url = "https://pay.sellapay.co.ke/api/v1/authorize"
 headers = {
     "X-API-KEY": "your_api_key",
     "X-API-SECRET": "your_api_secret"
@@ -93,7 +93,7 @@ const axios = require("axios");
 
 axios
   .post(
-    "https://pay.sellapay.africa/api/v1/authorize",
+    "https://pay.sellapay.co.ke/api/v1/authorize",
     {},
     {
       headers: {
@@ -140,7 +140,7 @@ composer update
 require 'vendor/autoload.php';
 
 $client = new GuzzleHttp\Client();
-$response = $client->post('https://pay.sellapay.africa/api/v1/authorize', [
+$response = $client->post('https://pay.sellapay.co.ke/api/v1/authorize', [
     'headers' => [
         'X-API-KEY' => 'your_api_key',
         'X-API-SECRET' => 'your_api_secret'
@@ -153,7 +153,7 @@ echo $response->getBody();
 **Quick Start (cURL):**
 
 ```php
-$ch = curl_init('https://pay.sellapay.africa/api/v1/authorize');
+$ch = curl_init('https://pay.sellapay.co.ke/api/v1/authorize');
 curl_setopt($ch, CURLOPT_POST, 1);
 curl_setopt($ch, CURLOPT_HTTPHEADER, [
     'X-API-KEY: your_api_key',
@@ -192,7 +192,7 @@ No installation needed. Net::HTTP is built-in to Ruby.
 require 'httparty'
 
 response = HTTParty.post(
-  'https://pay.sellapay.africa/api/v1/authorize',
+  'https://pay.sellapay.co.ke/api/v1/authorize',
   headers: {
     'X-API-KEY' => 'your_api_key',
     'X-API-SECRET' => 'your_api_secret'
@@ -208,7 +208,7 @@ puts response['access_token']
 require 'net/http'
 require 'json'
 
-uri = URI('https://pay.sellapay.africa/api/v1/authorize')
+uri = URI('https://pay.sellapay.co.ke/api/v1/authorize')
 http = Net::HTTP.new(uri.host, uri.port)
 http.use_ssl = true
 
@@ -268,7 +268,7 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 
 CloseableHttpClient httpClient = HttpClients.createDefault();
-HttpPost httpPost = new HttpPost("https://pay.sellapay.africa/api/v1/authorize");
+HttpPost httpPost = new HttpPost("https://pay.sellapay.co.ke/api/v1/authorize");
 
 httpPost.setHeader("X-API-KEY", "your_api_key");
 httpPost.setHeader("X-API-SECRET", "your_api_secret");
@@ -306,7 +306,7 @@ import (
 
 func main() {
     req, _ := http.NewRequest("POST",
-        "https://pay.sellapay.africa/api/v1/authorize", nil)
+        "https://pay.sellapay.co.ke/api/v1/authorize", nil)
 
     req.Header.Add("X-API-KEY", "your_api_key")
     req.Header.Add("X-API-SECRET", "your_api_secret")
@@ -345,7 +345,7 @@ client.DefaultRequestHeaders.Add("X-API-KEY", "your_api_key");
 client.DefaultRequestHeaders.Add("X-API-SECRET", "your_api_secret");
 
 var response = await client.PostAsync(
-    "https://pay.sellapay.africa/api/v1/authorize",
+    "https://pay.sellapay.co.ke/api/v1/authorize",
     new StringContent("")
 );
 

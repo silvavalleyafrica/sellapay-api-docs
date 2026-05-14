@@ -43,7 +43,7 @@ Send a POST request to `/authorize` with your credentials:
 curl -X POST \
   -H "X-API-KEY: YOUR_API_KEY" \
   -H "X-API-SECRET: YOUR_API_SECRET" \
-  https://pay.sellapay.africa/api/v1/authorize
+  https://pay.sellapay.co.ke/api/v1/authorize
 ```
 
 **Response:**
@@ -102,7 +102,7 @@ Include the token in the `Authorization: Bearer` header:
 
 ```bash
 curl -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
-  https://pay.sellapay.africa/api/v1/getBalance
+  https://pay.sellapay.co.ke/api/v1/getBalance
 ```
 
 ### Step 5: Handle Token Expiry

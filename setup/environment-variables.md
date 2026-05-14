@@ -14,7 +14,7 @@ SELLAPAY_API_KEY=your_api_key_here
 SELLAPAY_API_SECRET=your_api_secret_here
 
 # Base URL (optional, defaults to production)
-SELLAPAY_BASE_URL=https://pay.sellapay.africa/api/v1
+SELLAPAY_BASE_URL=https://pay.sellapay.co.ke/api/v1
 
 # Environment (development, staging, production)
 APP_ENV=production
@@ -152,7 +152,7 @@ def lambda_handler(event, context):
    # .env.example (commit this, minus actual values)
    SELLAPAY_API_KEY=your_api_key_here
    SELLAPAY_API_SECRET=your_api_secret_here
-   SELLAPAY_BASE_URL=https://pay.sellapay.africa/api/v1
+   SELLAPAY_BASE_URL=https://pay.sellapay.co.ke/api/v1
    ```
 
 3. **Rotate credentials regularly**
@@ -183,7 +183,7 @@ echo $SELLAPAY_API_SECRET
 curl -X POST \
   -H "X-API-KEY: $SELLAPAY_API_KEY" \
   -H "X-API-SECRET: $SELLAPAY_API_SECRET" \
-  https://pay.sellapay.africa/api/v1/authorize
+  https://pay.sellapay.co.ke/api/v1/authorize
 ```
 
 ## Troubleshooting

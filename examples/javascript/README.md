@@ -26,7 +26,7 @@ Create `.env` file:
 ```env
 SELLAPAY_API_KEY=your_api_key_here
 SELLAPAY_API_SECRET=your_api_secret_here
-SELLAPAY_BASE_URL=https://pay.sellapay.africa/api/v1
+SELLAPAY_BASE_URL=https://pay.sellapay.co.ke/api/v1
 ```
 
 Load environment variables:
@@ -49,7 +49,7 @@ class SellapayClient {
     this.apiKey = process.env.SELLAPAY_API_KEY;
     this.apiSecret = process.env.SELLAPAY_API_SECRET;
     this.baseUrl =
-      process.env.SELLAPAY_BASE_URL || "https://pay.sellapay.africa/api/v1";
+      process.env.SELLAPAY_BASE_URL || "https://pay.sellapay.co.ke/api/v1";
 
     this.token = null;
     this.tokenExpiry = null;
@@ -207,7 +207,7 @@ class SellapayBrowserClient {
   constructor(apiKey, apiSecret) {
     this.apiKey = apiKey;
     this.apiSecret = apiSecret;
-    this.baseUrl = "https://pay.sellapay.africa/api/v1";
+    this.baseUrl = "https://pay.sellapay.co.ke/api/v1";
     this.token = null;
     this.tokenExpiry = null;
   }

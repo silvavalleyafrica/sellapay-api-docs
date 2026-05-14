@@ -85,7 +85,7 @@ def _ensure_token(self):
 curl -v -X POST \
   -H "X-API-KEY: your_api_key" \
   -H "X-API-SECRET: your_api_secret" \
-  https://pay.sellapay.africa/api/v1/authorize
+  https://pay.sellapay.co.ke/api/v1/authorize
 ```
 
 2. **Check header case sensitivity:**
@@ -314,10 +314,10 @@ if not reference.replace("-", "").replace("_", "").isalnum():
 
 ```bash
 # Check status page
-curl https://status.sellapay.africa/
+curl https://status.sellapay.co.ke/
 
 # Try simple request
-curl https://pay.sellapay.africa/api/v1/authorize \
+curl https://pay.sellapay.co.ke/api/v1/authorize \
   -H "X-API-KEY: test" \
   -H "X-API-SECRET: test" \
   -v
@@ -327,13 +327,13 @@ curl https://pay.sellapay.africa/api/v1/authorize \
 
 ```bash
 # Ping endpoint
-ping pay.sellapay.africa
+ping pay.sellapay.co.ke
 
 # DNS resolution
-nslookup pay.sellapay.africa
+nslookup pay.sellapay.co.ke
 
 # Traceroute to endpoint
-traceroute pay.sellapay.africa
+traceroute pay.sellapay.co.ke
 ```
 
 3. **Check firewall:**
@@ -347,9 +347,9 @@ traceroute pay.sellapay.africa
 4. **Verify URL:**
 
 ```
-✓ https://pay.sellapay.africa/api/v1/authorize
-✗ http://pay.sellapay.africa (no HTTPS)
-✗ https://access.sellapay.africa/api/ (wrong domain)
+✓ https://pay.sellapay.co.ke/api/v1/authorize
+✗ http://pay.sellapay.co.ke (no HTTPS)
+✗ https://access.sellapay.co.ke/api/ (wrong domain)
 ```
 
 ### "SSL certificate error"
@@ -505,7 +505,7 @@ for attempt in range(3):
 2. **Check server status:**
 
 ```bash
-curl https://status.sellapay.africa/
+curl https://status.sellapay.co.ke/
 ```
 
 3. **Contact support:**
@@ -545,7 +545,7 @@ while True:
 ```
 
 2. **Check status page:**
-   - https://status.sellapay.africa/
+   - https://status.sellapay.co.ke/
    - Email notifications available
    - Follow @sellapay_status on Twitter
 
@@ -553,7 +553,7 @@ while True:
 
 ```bash
 # Periodically check status
-* * * * * curl -f https://pay.sellapay.africa/api/v1/authorize \
+* * * * * curl -f https://pay.sellapay.co.ke/api/v1/authorize \
   -H "X-API-KEY: $KEY" || send_alert
 ```
 
@@ -602,7 +602,7 @@ error_log('Event happened');
 ```bash
 # Every response includes X-Request-ID header
 # Use this when contacting support
-curl -v https://pay.sellapay.africa/api/v1/authorize \
+curl -v https://pay.sellapay.co.ke/api/v1/authorize \
   -H "X-API-KEY: test" \
   -H "X-API-SECRET: test" | grep "X-Request-ID"
 ```
@@ -614,11 +614,11 @@ curl -v https://pay.sellapay.africa/api/v1/authorize \
 curl -X POST \
   -H "X-API-KEY: key" \
   -H "X-API-SECRET: secret" \
-  https://pay.sellapay.africa/api/v1/authorize
+  https://pay.sellapay.co.ke/api/v1/authorize
 
 # Once authorize works, test other endpoints
 curl -H "Authorization: Bearer <token>" \
-  https://pay.sellapay.africa/api/v1/getBalance
+  https://pay.sellapay.co.ke/api/v1/getBalance
 ```
 
 ### 4. Check Environment Variables
@@ -656,9 +656,9 @@ curl -H "Authorization: Bearer <token>" \
 
 ## Getting Help
 
-- **Documentation:** https://docs.pay.sellapay.africa/
-- **Email Support:** api-support@sellapay.africa
-- **Status Page:** https://status.sellapay.africa/
+- **Documentation:** https://docs.pay.sellapay.co.ke/
+- **Email Support:** api-support@sellapay.co.ke
+- **Status Page:** https://status.sellapay.co.ke/
 - **GitHub Issues:** [GitHub Repository](#)
 
 **When contacting support, include:**

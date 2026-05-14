@@ -18,7 +18,7 @@ Create `.env` file:
 ```env
 SELLAPAY_API_KEY=your_api_key_here
 SELLAPAY_API_SECRET=your_api_secret_here
-SELLAPAY_BASE_URL=https://pay.sellapay.africa/api/v1
+SELLAPAY_BASE_URL=https://pay.sellapay.co.ke/api/v1
 ```
 
 Load environment variables:
@@ -50,7 +50,7 @@ class SellapayClient
     {
         $this->apiKey = getenv('SELLAPAY_API_KEY');
         $this->apiSecret = getenv('SELLAPAY_API_SECRET');
-        $this->baseUrl = getenv('SELLAPAY_BASE_URL') ?: 'https://pay.sellapay.africa/api/v1';
+        $this->baseUrl = getenv('SELLAPAY_BASE_URL') ?: 'https://pay.sellapay.co.ke/api/v1';
 
         if (!$this->apiKey || !$this->apiSecret) {
             throw new Exception('SELLAPAY_API_KEY and SELLAPAY_API_SECRET are required');
@@ -261,7 +261,7 @@ class SellapayGuzzleClient
         }
 
         $this->client = new Client([
-            'base_uri' => getenv('SELLAPAY_BASE_URL') ?: 'https://pay.sellapay.africa/api/v1',
+            'base_uri' => getenv('SELLAPAY_BASE_URL') ?: 'https://pay.sellapay.co.ke/api/v1',
             'timeout' => 10,
             'verify' => true,
         ]);

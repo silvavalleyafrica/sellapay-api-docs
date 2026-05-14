@@ -4,7 +4,7 @@
 
 **Available Versions:** `v1`, `v2`, `v3`
 
-**Base Endpoint:** `https://pay.sellapay.africa/api/`
+**Base Endpoint:** `https://pay.sellapay.co.ke/api/`
 
 ---
 
@@ -40,7 +40,7 @@ Select an example implementation:
 curl -X POST \
   -H "X-API-KEY: YOUR_API_KEY" \
   -H "X-API-SECRET: YOUR_API_SECRET" \
-  "https://pay.sellapay.africa/api/v1/authorize"
+  "https://pay.sellapay.co.ke/api/v1/authorize"
 ```
 
 **Response:**
@@ -112,7 +112,7 @@ curl -X POST \
   -H "X-API-SECRET: YOUR_API_SECRET" \
   -H "Content-Type: application/json" \
   -d '{}' \
-  "https://pay.sellapay.africa/api/v1/authorize"
+  "https://pay.sellapay.co.ke/api/v1/authorize"
 ```
 
 **Response:**
@@ -134,7 +134,7 @@ curl -X POST \
 
 ```bash
 curl -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
-  "https://pay.sellapay.africa/api/v1/getBalance"
+  "https://pay.sellapay.co.ke/api/v1/getBalance"
 ```
 
 **Response:**
@@ -169,7 +169,7 @@ curl -X POST \
     "reference": "INV-001",
     "description": "Payment for services"
   }' \
-  "https://pay.sellapay.africa/api/v1/requestStkPush"
+  "https://pay.sellapay.co.ke/api/v1/requestStkPush"
 ```
 
 **Response:**
@@ -208,7 +208,7 @@ curl -X POST \
     "reference": "REF-001",
     "narrative": "Refund"
   }' \
-  "https://pay.sellapay.africa/api/v1/sendFundsToMobile"
+  "https://pay.sellapay.co.ke/api/v1/sendFundsToMobile"
 ```
 
 **Response:**
@@ -247,7 +247,7 @@ curl -X POST \
     "reference": "REF-12345",
     "narrative": "Payment invoice 001"
   }' \
-  "https://pay.sellapay.africa/api/v1/sendFundsToSellapay"
+  "https://pay.sellapay.co.ke/api/v1/sendFundsToSellapay"
 ```
 
 **Response:**
@@ -281,7 +281,7 @@ curl -X POST \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "swift_code=EQBLKENA&bank_account=0123456789&amount=5000&note=Payment+for+services" \
-  "https://pay.sellapay.africa/api/v1/sendFundsToLocalBank"
+  "https://pay.sellapay.co.ke/api/v1/sendFundsToLocalBank"
 ```
 
 **Response:**
@@ -337,9 +337,9 @@ See [examples/](./examples/) directory for complete language-specific implementa
 
 For integration assistance, technical issues, or questions:
 
-- **Email:** support@sellapay.africa
-- **Documentation:** https://docs.sellapay.africa
-- **API Status:** https://status.sellapay.africa
+- **Email:** support@sellapay.co.ke
+- **Documentation:** https://docs.sellapay.co.ke
+- **API Status:** https://status.sellapay.co.ke
 
 ## 📝 Changelog
 

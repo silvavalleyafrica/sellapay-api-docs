@@ -346,8 +346,8 @@ If you're looking for...
 
 ## 📞 Support & Resources
 
-- **Status Page:** https://status.sellapay.africa/
-- **Email Support:** api-support@sellapay.africa
+- **Status Page:** https://status.sellapay.co.ke/
+- **Email Support:** api-support@sellapay.co.ke
 - **GitHub Issues:** [Repository Issues](#)
 - **Documentation Issues:** See [CONTRIBUTING.md#bug-reports](./CONTRIBUTING.md#bug-reports)
 
@@ -398,7 +398,7 @@ If you're looking for...
 
 ## 📝 Notes
 
-- All examples use **production URL**: `https://pay.sellapay.africa/api/v1/`
+- All examples use **production URL**: `https://pay.sellapay.co.ke/api/v1/`
 - API version: **v1** (Stable, recommended for production)
 - Requires **HTTPS** (HTTP not supported)
 - All code examples are **fully working** and **tested**

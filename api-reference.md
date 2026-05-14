@@ -5,7 +5,7 @@ Complete endpoint documentation for Sellapay API v1.
 ## Base URL
 
 ```
-https://pay.sellapay.africa/api/v1
+https://pay.sellapay.co.ke/api/v1
 ```
 
 ## Authentication
@@ -76,7 +76,7 @@ Content-Type: application/json
 curl -X POST \
   -H "X-API-KEY: your_api_key" \
   -H "X-API-SECRET: your_api_secret" \
-  https://pay.sellapay.africa/api/v1/authorize
+  https://pay.sellapay.co.ke/api/v1/authorize
 ```
 
 ---
@@ -120,7 +120,7 @@ Retrieve your account balance in all supported currencies.
 
 ```bash
 curl -H "Authorization: Bearer <token>" \
-  https://pay.sellapay.africa/api/v1/getBalance
+  https://pay.sellapay.co.ke/api/v1/getBalance
 ```
 
 ---
@@ -219,7 +219,7 @@ curl -X POST \
     "amount": 100,
     "reference": "INV-001"
   }' \
-  https://pay.sellapay.africa/api/v1/requestStkPush
+  https://pay.sellapay.co.ke/api/v1/requestStkPush
 ```
 
 ---
@@ -283,7 +283,7 @@ curl -X POST \
     "amount": 100,
     "reference": "REF-001"
   }' \
-  https://pay.sellapay.africa/api/v1/sendFundsToMobile
+  https://pay.sellapay.co.ke/api/v1/sendFundsToMobile
 ```
 
 ---
@@ -346,7 +346,7 @@ curl -X POST \
     "account": "fbsotk4jH1L7FiO2z2qkqsPiqVHJSaVmpgBu8a7iMWGaba97RH",
     "amount": 1000
   }' \
-  https://pay.sellapay.africa/api/v1/sendFundsToSellapay
+  https://pay.sellapay.co.ke/api/v1/sendFundsToSellapay
 ```
 
 ---
@@ -444,7 +444,7 @@ curl -X POST \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "swift_code=EQBLKENA&bank_account=0123456789&amount=5000&note=Payment+for+services" \
-  https://pay.sellapay.africa/api/v1/sendFundsToLocalBank
+  https://pay.sellapay.co.ke/api/v1/sendFundsToLocalBank
 ```
 
 ---
@@ -524,6 +524,6 @@ See [CHANGELOG](../CHANGELOG.md) for updates.
 
 ## Support
 
-- **Documentation:** https://docs.pay.sellapay.africa/
-- **Status Page:** https://status.sellapay.africa/
-- **Email:** api-support@sellapay.africa
+- **Documentation:** https://docs.pay.sellapay.co.ke/
+- **Status Page:** https://status.sellapay.co.ke/
+- **Email:** api-support@sellapay.co.ke

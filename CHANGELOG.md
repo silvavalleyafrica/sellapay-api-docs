@@ -250,7 +250,7 @@ Migration guide: [Authentication Setup](./setup/authentication-setup.md)
 
 - Report bugs: [GitHub Issues](#)
 - Feature requests: [GitHub Discussions](#)
-- Security issues: [security@sellapay.africa](mailto:security@sellapay.africa)
+- Security issues: [security@sellapay.co.ke](mailto:security@sellapay.co.ke)
 - Documentation: PRs welcome
 
 ---

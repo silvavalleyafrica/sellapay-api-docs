@@ -225,7 +225,7 @@ Include working code:
 import requests
 
 response = requests.post(
-    'https://pay.sellapay.africa/api/v1/authorize',
+    'https://pay.sellapay.co.ke/api/v1/authorize',
     headers={
         'X-API-KEY': 'your_api_key',
         'X-API-SECRET': 'your_api_secret'
@@ -577,7 +577,7 @@ We follow [Semantic Versioning](https://semver.org/):
 
 - **Questions?** Open a discussion on GitHub
 - **Issues?** Check existing issues first
-- **Security?** Email security@sellapay.africa (not public)
+- **Security?** Email security@sellapay.co.ke (not public)
 - **Feedback?** Create an issue with "discussion" label
 
 ---

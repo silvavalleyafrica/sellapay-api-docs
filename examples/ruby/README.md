@@ -27,7 +27,7 @@ Create `.env` file:
 ```env
 SELLAPAY_API_KEY=your_api_key_here
 SELLAPAY_API_SECRET=your_api_secret_here
-SELLAPAY_BASE_URL=https://pay.sellapay.africa/api/v1
+SELLAPAY_BASE_URL=https://pay.sellapay.co.ke/api/v1
 ```
 
 Load environment variables:
@@ -53,7 +53,7 @@ Dotenv.load
 class SellapayClient
   include HTTParty
 
-  base_uri ENV['SELLAPAY_BASE_URL'] || 'https://pay.sellapay.africa/api/v1'
+  base_uri ENV['SELLAPAY_BASE_URL'] || 'https://pay.sellapay.co.ke/api/v1'
   default_timeout 10
 
   def initialize
@@ -205,7 +205,7 @@ class SellapayNetClient
   def initialize
     @api_key = ENV['SELLAPAY_API_KEY']
     @api_secret = ENV['SELLAPAY_API_SECRET']
-    @base_url = ENV['SELLAPAY_BASE_URL'] || 'https://pay.sellapay.africa/api/v1'
+    @base_url = ENV['SELLAPAY_BASE_URL'] || 'https://pay.sellapay.co.ke/api/v1'
     @token = nil
     @token_expiry = nil
   end

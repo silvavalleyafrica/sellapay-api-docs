@@ -23,7 +23,7 @@ Before integrating the Sellapay API, ensure you have:
 1. **API Credentials**
    - API Key (`X-API-KEY`)
    - Secret Code (`X-API-SECRET`)
-   - Contact: support@sellapay.africa
+   - Contact: support@sellapay.co.ke
 
 2. **HTTPS Certificate** (Production)
    - Valid SSL/TLS certificate
@@ -48,7 +48,7 @@ Create a `.env` file in your project root:
 ```env
 SELLAPAY_API_KEY=your_actual_api_key
 SELLAPAY_API_SECRET=your_actual_secret
-SELLAPAY_BASE_URL=https://pay.sellapay.africa/api/v1
+SELLAPAY_BASE_URL=https://pay.sellapay.co.ke/api/v1
 ```
 
 ### 3. Choose Your Language
