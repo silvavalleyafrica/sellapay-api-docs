@@ -40,5 +40,7 @@ if (!apiKey) {
 ```
 
 Use `SELLAPAY_WEBHOOK_SECRET` only in the server endpoint that verifies
-Sellapay webhooks. See [Webhooks and Provider Callbacks](../webhooks.md) for the
-signing format and receiver example.
+Sellapay webhooks. Set `PUBLIC_APP_URL` to the application's public HTTPS
+origin when your integration uses hosted payment links; Sellapay uses it to
+build the absolute checkout URL. See [Webhooks and Provider Callbacks](../webhooks.md)
+for the signing format and receiver example.

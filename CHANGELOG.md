@@ -11,6 +11,8 @@ The current public API is served from `https://app.sellapay.co.ke/v1`.
 - Added the current signed webhook contract for deposit status events.
 - Added a complete guide distinguishing provider callbacks from merchant
   webhooks, with event payloads, signatures, and retry rules.
+- Documented STK and hosted one-time checkout modes on the current M-Pesa
+  payment endpoint, including their responses and webhook events.
 - Clarified that Sellapay supports a multi-method collections experience while
   the current v1 payment endpoint accepts M-Pesa only.
 - Documented that provider callback payloads and server configuration details

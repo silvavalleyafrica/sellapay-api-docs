@@ -38,14 +38,14 @@ and regenerate a key immediately if it may have been exposed. Using a key for
 the wrong environment, an inactive business, or a business without M-Pesa
 enabled is rejected.
 
-## Endpoint: create an M-Pesa payment
+## Endpoint: create an M-Pesa payment or checkout
 
 ```http
 POST /v1/payments
 ```
 
-Start an M-Pesa STK Push. The customer must approve the prompt on their phone.
-Payment completion is asynchronous and is reported through webhooks.
+Start an M-Pesa STK Push immediately, or create a hosted one-time checkout
+link. Payment completion is asynchronous and is reported through webhooks.
 
 ### Headers
 
@@ -57,8 +57,11 @@ Payment completion is asynchronous and is reported through webhooks.
 
 Use the same idempotency key when retrying the same payment after a timeout or
 network interruption. Use a new key for a new payment. Reusing a key returns
-the original payment rather than starting another STK prompt; reusing it for a
-different payment may return `409 Conflict`.
+the original payment or hosted checkout rather than creating another resource.
+For STK Push, retries must keep the same amount and phone number; for hosted
+checkout, all request fields must match the original request. Reusing a key
+across collection modes, or changing the amount or phone number, returns
+`409 Conflict`.
 
 ### JSON body
 
@@ -69,13 +72,17 @@ The body is strict: fields not listed here are rejected.
 | `amount` | integer | Yes | KES amount requested, greater than 0 and no more than `250000`. The amount plus fee must also not exceed `250000`. |
 | `currency` | string | Yes | Must be `KES`. |
 | `method` | string | Yes | Must be `mpesa`. |
-| `phoneNumber` | string | Yes | Kenyan mobile number, e.g. `0712345678`, `254712345678`, or `+254712345678`. |
+| `collectionMode` | string | No | `stk_push` (default) sends an STK prompt; `payment_link` creates a one-time hosted checkout and invoice. |
+| `phoneNumber` | string | Conditional | Required for `stk_push`; omit it for `payment_link` because the customer enters it on the hosted page. |
 | `reference` | string | No | 1–12 characters; letters, digits, `_`, and `-` only. Sellapay uppercases it. A reference is generated if omitted. |
 | `description` | string | No | 1–240 characters. The description sent to the M-Pesa prompt is limited to 20 characters. |
+| `expiresAt` | string | No | ISO-8601 UTC timestamp ending in `Z` for an optional hosted-link expiry. Allowed only with `collectionMode: "payment_link"` and must be in the future. |
 
-The configured fee is added to `amount`. The response returns both `fee` and
-`totalAmount`; the customer is prompted for the total. The configured fee rate
-is controlled by Sellapay and is not supplied in the request.
+For `stk_push`, the configured fee is added to `amount`; the response returns
+both `fee` and `totalAmount`, and the customer is prompted for the total. The
+configured fee rate is controlled by Sellapay and is not supplied in the
+request. For `payment_link`, the hosted page calculates and displays the fee
+when the customer starts checkout.
 
 ### Example request
 
@@ -145,13 +152,72 @@ Example:
 The payment record is retained. Use the same idempotency key for any safe
 request retry and wait for the corresponding webhook or dashboard status.
 
+### Create a hosted one-time payment link
+
+Set `collectionMode` to `payment_link` and omit `phoneNumber`. Sellapay creates
+a fixed-amount one-time invoice and returns a hosted checkout URL. The customer
+opens that URL and enters their M-Pesa phone number and email on the secure
+Sellapay checkout page. The checkout link is an opaque, unguessable token; treat
+it as a bearer link and share it only with the intended customer.
+
+```bash
+curl --request POST \
+  --url https://app.sellapay.co.ke/v1/payments \
+  --header "Authorization: Bearer $SELLAPAY_API_KEY" \
+  --header "Idempotency-Key: order_123_checkout" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "amount": 1000,
+    "currency": "KES",
+    "method": "mpesa",
+    "collectionMode": "payment_link",
+    "reference": "ORDER-123",
+    "description": "Order 123"
+  }'
+```
+
+The API responds with `201 Created`. The link is valid until it is paid,
+disabled, or reaches its optional `expiresAt`. Partial payments and repeated
+payments are disabled for API-created links. The checkout page shows the
+configured fee and total to the customer; those values can change before the
+customer pays, so this response returns the requested amount rather than a fee
+quote.
+
+```json
+{
+  "checkout": {
+    "id": "c0f559c8-65e6-4ca7-9e83-752fe385a763",
+    "status": "awaiting_payment",
+    "amount": 1000,
+    "currency": "KES",
+    "reference": "ORDER-123",
+    "invoiceNumber": "INV-3C2A1B2C-4D5E-6F70-8123-456789ABCDEF",
+    "url": "https://app.sellapay.co.ke/pay/4d7b6fcdd8c8946bde9fd51bb30a7acd5f8ee9a3e98762a3d8e6eac344b22f63",
+    "expiresAt": null
+  },
+  "message": "Share this secure payment link with your customer"
+}
+```
+
+The `checkout.id` identifies the hosted link, not a payment transaction. The
+link request itself does not emit a payment webhook. After the customer starts
+checkout, Sellapay creates a transaction and emits `payment.pending` followed
+by the final `payment.succeeded`, `payment.failed`, or `payment.unknown` event.
+The final webhook's `data.id` is the transaction ID; use the shared `reference`
+to reconcile it with your order. Configure `PUBLIC_APP_URL` to the public
+HTTPS origin of the application so the API can return an absolute checkout URL.
+
+Retry a link request with the same `Idempotency-Key` and identical request
+details to receive the same checkout URL. Reusing the key with different
+details, or reusing a hosted-link key for an STK request, returns `409 Conflict`.
+
 ### Error responses
 
 Errors are JSON objects with an `error` message.
 
 | HTTP status | Meaning | Typical cause |
 | --- | --- | --- |
-| `400 Bad Request` | Invalid request | Missing/invalid field, unsupported currency or method, invalid Kenyan phone number, or invalid idempotency key |
+| `400 Bad Request` | Invalid request | Missing/invalid field, unsupported currency or method, invalid Kenyan phone number, invalid expiry, or invalid idempotency key |
 | `401 Unauthorized` | API key rejected | Missing, malformed, revoked, or incorrect secret |
 | `403 Forbidden` | Key or business cannot make this request | Inactive business, M-Pesa disabled, or key environment does not match the configured M-Pesa environment |
 | `404 Not Found` | Business payment wallet unavailable | The business wallet could not be found |
@@ -201,8 +267,10 @@ Content-Type: application/json
 
 M-Pesa sends provider callbacks to Sellapay. Your integration receives separate
 outbound Sellapay webhooks; do not send or host provider callback payloads.
-`POST /v1/payments` emits `deposit.*` webhooks. Other enabled business flows
-can emit `payment.*`, `withdrawal.*`, and `transfer.succeeded` events.
+`collectionMode: "stk_push"` emits `deposit.*` webhooks. A hosted checkout
+emits `payment.*` webhooks after the customer starts paying. Other enabled
+business flows can also emit `payment.*`, `withdrawal.*`, and
+`transfer.succeeded` events.
 
 See the dedicated [Webhooks and Provider Callbacks guide](./webhooks.md) for the
 provider callback responsibilities, normalized event catalog, payload
@@ -211,7 +279,8 @@ examples, HMAC signature verification, deduplication, and delivery retries.
 ## Current limitations
 
 - `POST /v1/payments` is the only public v1 operation currently documented.
-- This endpoint collects M-Pesa payments; it does not initiate payouts.
+- This endpoint accepts M-Pesa collections using STK Push or hosted checkout;
+  it does not initiate payouts.
 - There is no public v1 balance or payment-status polling endpoint. Track final
   outcomes through verified webhooks and the Sellapay dashboard.
 - A `202` response means accepted for processing, not paid.

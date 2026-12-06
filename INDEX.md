@@ -26,7 +26,7 @@
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `https://app.sellapay.co.ke/v1/payments` | Start an M-Pesa STK Push |
+| `POST` | `https://app.sellapay.co.ke/v1/payments` | Create an M-Pesa STK payment or hosted checkout |
 
 The public API currently authenticates with direct Bearer API keys and reports
 payment results asynchronously through signed webhooks. Sellapay supports a

@@ -2,7 +2,8 @@
 
 Use this guide to connect a backend service to Sellapay's current collection
 API. Sellapay supports multiple payment methods where enabled, but this
-version of the public endpoint accepts M-Pesa only.
+version of the public endpoint accepts M-Pesa only through STK Push or a
+hosted one-time checkout link.
 
 ## Prerequisites
 

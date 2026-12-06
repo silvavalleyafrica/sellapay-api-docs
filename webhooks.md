@@ -20,26 +20,45 @@ separate HTTP exchanges.
 
 ## Payment lifecycle
 
-For an API M-Pesa collection, the typical flow is:
+Choose either direct STK or hosted checkout when creating a payment. Both
+flows use the same API key, `Idempotency-Key`, provider callback processing,
+and configured Sellapay webhook. Only the event family differs.
 
-1. Your backend sends `POST /v1/payments` with an API key and an
-   `Idempotency-Key`.
-2. Sellapay validates the request, calculates the configured fee, records the
-   pending transaction, and requests an M-Pesa STK Push.
-3. Sellapay returns `202 Accepted`. The customer must approve or decline the
+### Direct STK Push
+
+1. Your backend sends `POST /v1/payments` with the default
+   `collectionMode: "stk_push"` and the customer's `phoneNumber`.
+2. Sellapay validates the request, calculates the fee, records the pending
+   transaction, and requests an M-Pesa STK Push.
+3. Sellapay returns `202 Accepted`. The customer approves or declines the
    prompt on their phone.
-4. M-Pesa sends its callback to Sellapay. Your application does not receive
-   this provider callback.
-5. Sellapay matches the callback to the transaction and queues a business
-   webhook with the resulting status.
-6. Sellapay posts the signed webhook to the URL configured for your business.
+4. M-Pesa sends its callback to Sellapay; your application does not receive
+   that provider callback.
+5. Sellapay updates the transaction and queues `deposit.succeeded`,
+   `deposit.failed`, or `deposit.unknown`.
+6. Sellapay posts the signed webhook to your configured URL.
 
-`202` means the request was accepted for processing, not that it was paid. Use
-a verified `deposit.succeeded` event as the confirmation to fulfill an order.
-The webhook can arrive before the API response, and deliveries are not
-guaranteed to arrive in event-creation order. Persist events and make state
-updates idempotent; do not let an older `pending` event overwrite a final
-status.
+### Hosted one-time checkout
+
+1. Your backend sends `POST /v1/payments` with
+   `collectionMode: "payment_link"` and no `phoneNumber`.
+2. Sellapay creates a fixed-amount one-time invoice and returns `201 Created`
+   with an opaque checkout URL. No payment webhook is sent just for creating
+   the link.
+3. Your application redirects the customer to that URL. The customer enters
+   their phone number and email on the Sellapay checkout page and starts the
+   payment.
+4. Sellapay creates a transaction, requests the M-Pesa STK Push, and emits
+   `payment.pending`. After the provider callback, Sellapay emits
+   `payment.succeeded`, `payment.failed`, or `payment.unknown`.
+
+The `202` response for direct STK is acceptance, not proof of payment. The
+`201` hosted-checkout response means a link and invoice were created, not that
+a payment was attempted. Fulfill an order only after verifying the matching
+success webhook. A webhook can arrive before the API response for direct STK,
+and deliveries are not guaranteed to arrive in event-creation order. Persist
+events and make state updates idempotent; do not let an older `pending` event
+overwrite a final status.
 
 ## Provider callbacks are internal
 
@@ -82,9 +101,10 @@ to allow for an already-in-flight delivery signed before rotation.
 ## Event names
 
 The API endpoint `POST /v1/payments` creates M-Pesa wallet collections and
-therefore emits `deposit.*` events. Sellapay supports multiple collection
-methods across its products when enabled, but this API endpoint currently
-accepts only M-Pesa. Other events can be sent for other Sellapay business
+therefore emits `deposit.*` events when `collectionMode` is `stk_push`.
+Hosted payment-link requests create a one-time invoice; after a customer starts
+checkout, its transaction emits `payment.*` events. The endpoint currently
+accepts M-Pesa only. Other events can be sent for other Sellapay business
 features:
 
 | Event | Meaning |
@@ -134,8 +154,9 @@ envelope is:
 ```
 
 The top-level `id` is the webhook delivery ID and matches the
-`X-Webhook-Delivery` header. `data.id` is the Sellapay transaction ID. For STK
-callbacks, the final result event has callback fields, for example:
+`X-Webhook-Delivery` header. `data.id` is the Sellapay transaction ID. For direct STK callbacks, the final result event has a `deposit.*` name. A
+hosted checkout uses the same transaction fields but a `payment.*` event name.
+For example:
 
 ```json
 {
@@ -151,11 +172,41 @@ callbacks, the final result event has callback fields, for example:
     "grossAmount": 1005,
     "providerTransactionId": "QAB123",
     "paymentMethod": "mpesa",
+    "reference": "ORDER-123",
     "failureReason": null,
     "createdAt": "2026-12-06T09:00:00.000Z"
   }
 }
 ```
+
+For an API-created hosted checkout, the pending event is emitted only after
+the customer starts paying. Its `data.id` is the transaction ID, while the
+`checkout.id` returned during link creation identifies the link:
+
+```json
+{
+  "id": "delivery-id",
+  "event": "payment.pending",
+  "data": {
+    "id": "hosted-payment-transaction-id",
+    "type": "stk_deposit",
+    "status": "pending",
+    "amount": 1000,
+    "fee": 5,
+    "totalDebit": 0,
+    "grossAmount": 1005,
+    "phoneNumber": "254712345678",
+    "destinationAccount": null,
+    "reference": "ORDER-123",
+    "createdAt": "2026-12-06T09:00:00.000Z",
+    "paymentMethod": "mpesa"
+  }
+}
+```
+
+The final hosted result uses `payment.succeeded`, `payment.failed`, or
+`payment.unknown`. Its `data.id` remains the transaction ID, and `reference`
+matches the reference supplied when the link was created.
 
 For failed payments, `failureReason` is a sanitized, generic message; raw
 provider response descriptions and result codes are not sent to your

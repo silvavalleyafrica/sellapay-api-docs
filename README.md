@@ -8,7 +8,8 @@ Sellapay's server-to-server API currently lets an active business start an
 online collection through the payment methods enabled for that business.
 Sellapay supports a multi-method collections experience; availability varies
 by business and integration channel. This guide documents the current v1
-endpoint, which accepts M-Pesa STK Push payments.
+endpoint, which accepts M-Pesa collections using an STK Push or hosted
+one-time checkout link.
 
 ## Current API scope
 
@@ -16,7 +17,7 @@ The current public API has one endpoint:
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `POST` | `/payments` | Start an M-Pesa STK Push payment |
+| `POST` | `/payments` | Create an M-Pesa STK Push payment or hosted checkout |
 
 Other payment methods, such as Airtel Money or card, may be available through
 Sellapay products as they are enabled for a business. They are not accepted by
@@ -84,15 +85,23 @@ prompt, then use the webhook to learn whether the collection succeeded. See
 the [API reference](./api-reference.md) for request validation, responses,
 signatures, and retries.
 
+To let the customer open a Sellapay-hosted page instead, set
+`"collectionMode": "payment_link"` and omit `phoneNumber`. The API creates a
+one-time invoice and returns its secure checkout URL. Share that URL with the
+customer; the payment result is delivered to your configured webhook after
+they start and complete checkout. See the hosted-checkout example in the
+[API reference](./api-reference.md).
+
 ### 3. Receive payment events
 
 Configure an HTTPS webhook endpoint in **Integrations → Webhooks**. Verify the
 `X-Webhook-Signature` using the signing secret shown in the dashboard, process
 the event idempotently, and return a `2xx` response. Sellapay sends
-`deposit.pending` and a final `deposit.succeeded`, `deposit.failed`, or
-`deposit.unknown` event as the collection result becomes available. Do not rely
-on delivery order: provider callbacks go to Sellapay, while your server
-receives the separate Sellapay webhook.
+`deposit.*` events for direct STK requests and `payment.*` events after a
+customer starts a hosted checkout. Wait for the matching `deposit.succeeded`
+or `payment.succeeded` event before fulfilling the order. Do not rely on
+delivery order: provider callbacks go to Sellapay, while your server receives
+the separate Sellapay webhook.
 
 See the [webhook and callback guide](./webhooks.md) for payloads, signature
 verification, acknowledgements, and retry behavior.
@@ -116,6 +125,6 @@ verification, acknowledgements, and retry behavior.
 - Make API calls only from a trusted backend over HTTPS.
 - Treat the complete `sk_test_...` or `sk_live_...` value as a password.
 - Never log API keys, webhook signing secrets, or authorization headers.
-- Do not mark an order paid based only on the `202` response; wait for a
-  verified `deposit.succeeded` webhook.
+- Do not mark an order paid based only on an API response; wait for a verified
+  `deposit.succeeded` or `payment.succeeded` webhook for the selected flow.
 - Deduplicate webhook deliveries using `X-Webhook-Delivery`.
