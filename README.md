@@ -1,357 +1,121 @@
-# Sellapay API Documentation
+# Sellapay API
 
-**Current API Version:** `v1` (Stable)
+**API version:** `v1`
 
-**Available Versions:** `v1`, `v2`, `v3`
+**Base URL:** `https://app.sellapay.co.ke/v1`
 
-**Base Endpoint:** `https://pay.sellapay.co.ke/api/`
+Sellapay's server-to-server API currently lets an active business start an
+online collection through the payment methods enabled for that business.
+Sellapay supports a multi-method collections experience; availability varies
+by business and integration channel. This guide documents the current v1
+endpoint, which accepts M-Pesa STK Push payments.
 
----
+## Current API scope
 
-Welcome to the Sellapay API documentation. This guide provides comprehensive resources for integrating payment and fund transfer functionality into your application.
+The current public API has one endpoint:
 
-## 📋 Documentation Index
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/payments` | Start an M-Pesa STK Push payment |
 
-- **[API Reference](./api-reference.md)** — Complete endpoint specification, request/response formats, error codes
-- **[Authentication](./authentication.md)** — JWT token-based authentication and security best practices
-- **[Setup & Installation](./setup/)** — Language-specific setup guides
+Other payment methods, such as Airtel Money or card, may be available through
+Sellapay products as they are enabled for a business. They are not accepted by
+this `/payments` endpoint unless they are explicitly added to its API contract.
 
-## 🚀 Quick Start
+This API does not currently provide balance, mobile-payout, B2B, or Sellapay
+wallet-transfer endpoints. The legacy `/authorize`, JWT, `/getBalance`, and
+`/requestStkPush` examples found in older integrations do not describe the
+current API.
 
-### 1. Obtain API Credentials
+## Quick start
 
-Contact your Sellapay account manager to receive:
+### 1. Create an API key
 
-- `X-API-KEY` — Your API key
-- `X-API-SECRET` — Your secret code
+Sign in to the Sellapay business dashboard and open **Integrations → API
+credentials**. Use the key for the environment configured for your account:
 
-### 2. Choose Your Language
+- **Sandbox:** `sk_test_...`
+- **Live:** `sk_live_...`
 
-Select an example implementation:
+Copy and store the secret when it is generated. It is shown only once; if it is
+lost, regenerate it in the dashboard. Never put a secret key in browser code,
+mobile apps, source control, or client-visible environment variables.
 
-- **[Python](./examples/python/README.md)** — Using `requests` library
-- **[JavaScript](./examples/javascript/README.md)** — Node.js and browser examples
-- **[PHP](./examples/php/README.md)** — Native and with cURL
-- **[Ruby](./examples/ruby/README.md)** — Using `Net::HTTP`
+### 2. Make a payment request
 
-### 3. Get Your First Token
-
-```bash
-curl -X POST \
-  -H "X-API-KEY: YOUR_API_KEY" \
-  -H "X-API-SECRET: YOUR_API_SECRET" \
-  "https://pay.sellapay.co.ke/api/v1/authorize"
-```
-
-**Response:**
-
-```json
-{
-  "message": "User authorized",
-  "account": "fbsotk4jH1L7FiO2z2qkqsPiqVHJSaVmpgBu8a7iMWGaba97RH",
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "expires_in": 3600
-}
-```
-
-## 📚 Core Concepts
-
-### Authentication
-
-The API uses JWT (JSON Web Token) authentication with HMAC-SHA256 signing:
-
-- Tokens are cryptographically signed and cannot be forged
-- Tokens expire after 3600 seconds by default
-- Always use `Authorization: Bearer <token>` header for authenticated requests
-- Tokens are stateless (no server-side session storage)
-
-### Actions Supported
-
-| Action                 | Method | Description                  |
-| ---------------------- | ------ | ---------------------------- |
-| `authorize`            | POST   | Obtain JWT access token      |
-| `getBalance`           | GET    | Retrieve account balance     |
-| `requestStkPush`       | POST   | Initiate M-Pesa STK push     |
-| `sendFundsToMobile`    | POST   | Send money to mobile number  |
-| `sendFundsToSellapay`  | POST   | Transfer to Sellapay account |
-| `sendFundsToLocalBank` | POST   | Transfer to bank account     |
-
-## 🔒 Security Best Practices
-
-1. **Protect API Credentials**
-   - Treat `X-API-KEY` and `X-API-SECRET` as root credentials
-   - Never commit to version control
-   - Rotate credentials regularly
-   - Use environment variables in production
-
-2. **Token Management**
-   - Cache tokens securely (memory, secure storage)
-   - Implement automatic refresh on expiry
-   - Discard tokens on 401 responses
-   - Never log tokens
-
-3. **HTTPS Only**
-   - Always use HTTPS in production
-   - Verify SSL certificates
-   - Never transmit credentials over unencrypted connections
-
-4. **Error Handling**
-   - Implement exponential backoff on failures
-   - Log errors securely (mask sensitive values)
-   - Monitor for anomalous activity
-
-## 📖 Endpoint Examples
-
-### 1. Authorize — Get Access Token
-
-**Request:**
+Call the API from your server. Generate one idempotency key for each logical
+payment and reuse that same key when retrying that request.
 
 ```bash
-curl -X POST \
-  -H "X-API-KEY: YOUR_API_KEY" \
-  -H "X-API-SECRET: YOUR_API_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{}' \
-  "https://pay.sellapay.co.ke/api/v1/authorize"
-```
-
-**Response:**
-
-```json
-{
-  "message": "User authorized",
-  "account": "fbsotk4jH1L7FiO2z2qkqsPiqVHJSaVmpgBu8a7iMWGaba97RH",
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "expires_in": 3600
-}
-```
-
----
-
-### 2. Get Balance — Check Account Balance
-
-**Request:**
-
-```bash
-curl -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
-  "https://pay.sellapay.co.ke/api/v1/getBalance"
-```
-
-**Response:**
-
-```json
-{
-  "message": "Balance retrieved",
-  "balance": {
-    "KES": 50000.0,
-    "USD": 425.53,
-    "EUR": 389.95,
-    "GBP": 338.45
-  },
-  "primary_currency": "KES",
-  "timestamp": 1770727500
-}
-```
-
----
-
-### 3. Request STK Push — Initiate M-Pesa Payment
-
-**Request:**
-
-```bash
-curl -X POST \
-  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "phone": "712345678",
-    "amount": 100,
-    "reference": "INV-001",
-    "description": "Payment for services"
-  }' \
-  "https://pay.sellapay.co.ke/api/v1/requestStkPush"
-```
-
-**Response:**
-
-```json
-{
-  "message": "STK push initiated",
-  "transaction_id": "TXN-1770727500-12345",
-  "phone": "254712345678",
-  "amount": 100.0,
-  "status": "pending",
-  "description": "Payment for services"
-}
-```
-
-**Request Parameters:**
-
-- `phone` (required): Customer phone number in local format (7xx or 1xx, no country code)
-- `amount` (required): Amount in KES
-- `reference` (optional): Your transaction reference
-- `description` (optional): Description visible to customer
-
----
-
-### 4. Send Funds to Mobile — Initiate Mobile Transfer
-
-**Request:**
-
-```bash
-curl -X POST \
-  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "phone": "712345678",
-    "amount": 100,
-    "reference": "REF-001",
-    "narrative": "Refund"
-  }' \
-  "https://pay.sellapay.co.ke/api/v1/sendFundsToMobile"
-```
-
-**Response:**
-
-```json
-{
-  "message": "Funds sent successfully",
-  "transaction_id": "TXN-1770727500-54321",
-  "phone": "254712345678",
-  "amount": 100.0,
-  "status": "completed",
-  "timestamp": 1770727500
-}
-```
-
-**Request Parameters:**
-
-- `phone` (required): Recipient phone number (local format, no country code)
-- `amount` (required): Amount to send in KES
-- `reference` (optional): Your unique reference
-- `narrative` (optional): Description visible to recipient
-
----
-
-### 5. Send Funds to Sellapay Account — Account-to-Account Transfer
-
-**Request:**
-
-```bash
-curl -X POST \
-  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "account": "fbsotk4jH1L7FiO2z2qkqsPiqVHJSaVmpgBu8a7iMWGaba97RH",
+curl --request POST \
+  --url https://app.sellapay.co.ke/v1/payments \
+  --header "Authorization: Bearer $SELLAPAY_API_KEY" \
+  --header "Idempotency-Key: order_123_payment_1" \
+  --header "Content-Type: application/json" \
+  --data '{
     "amount": 1000,
-    "reference": "REF-12345",
-    "narrative": "Payment invoice 001"
-  }' \
-  "https://pay.sellapay.co.ke/api/v1/sendFundsToSellapay"
+    "currency": "KES",
+    "method": "mpesa",
+    "phoneNumber": "0712345678",
+    "reference": "ORDER-123",
+    "description": "Order 123"
+  }'
 ```
 
-**Response:**
+An accepted request returns `202 Accepted`:
 
 ```json
 {
-  "message": "Funds sent successfully",
-  "transaction_id": "TXN-1770727500-99999",
-  "recipient_account": "fbsotk4jH1L7FiO2z2qkqsPiqVHJSaVmpgBu8a7iMWGaba97RH",
-  "amount": 1000.0,
-  "status": "completed",
-  "timestamp": 1770727500
+  "payment": {
+    "id": "2e8ef9b6-1354-4c8f-a476-d84eb5cf2d53",
+    "status": "pending",
+    "amount": 1000,
+    "fee": 5,
+    "totalAmount": 1005,
+    "reference": "ORDER-123"
+  },
+  "message": "Approve the M-Pesa prompt on the customer's phone"
 }
 ```
 
-**Request Parameters:**
+The fee in this example is illustrative; the configured Sellapay fee can
+change. The STK prompt total is `amount + fee`. Ask the customer to approve the
+prompt, then use the webhook to learn whether the collection succeeded. See
+the [API reference](./api-reference.md) for request validation, responses,
+signatures, and retries.
 
-- `account` (required): Recipient Sellapay account ID
-- `amount` (required): Amount to transfer
-- `reference` (optional): Your unique reference
-- `narrative` (optional): Transaction description
+### 3. Receive payment events
 
----
+Configure an HTTPS webhook endpoint in **Integrations → Webhooks**. Verify the
+`X-Webhook-Signature` using the signing secret shown in the dashboard, process
+the event idempotently, and return a `2xx` response. Sellapay sends
+`deposit.pending` and a final `deposit.succeeded`, `deposit.failed`, or
+`deposit.unknown` event as the collection result becomes available. Do not rely
+on delivery order: provider callbacks go to Sellapay, while your server
+receives the separate Sellapay webhook.
 
-### 6. Send Funds to Bank — Bank Account Transfer
+See the [webhook and callback guide](./webhooks.md) for payloads, signature
+verification, acknowledgements, and retry behavior.
 
-**Request:**
+## Integration guides
 
-```bash
-curl -X POST \
-  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "swift_code=EQBLKENA&bank_account=0123456789&amount=5000&note=Payment+for+services" \
-  "https://pay.sellapay.co.ke/api/v1/sendFundsToLocalBank"
-```
+- [API reference](./api-reference.md) — complete endpoint and webhook contract
+- [Webhooks and callbacks](./webhooks.md) — provider callbacks, payloads, signatures, and retries
+- [Authentication](./setup/authentication-setup.md) — keys, environments, and
+  secure storage
+- [Setup guide](./setup/README.md) — start-to-finish checklist
+- [Environment variables](./setup/environment-variables.md) — server config
+- [JavaScript / Node.js](./examples/javascript/README.md)
+- [Python](./examples/python/README.md)
+- [PHP](./examples/php/README.md)
+- [Ruby](./examples/ruby/README.md)
+- [Troubleshooting](./TROUBLESHOOTING.md)
 
-**Response:**
+## Important security notes
 
-```json
-{
-  "message": "Funds sent successfully",
-  "transaction_id": "TXN-1770727500-88888",
-  "bank": "Equity Bank",
-  "bank_account": "0123456789",
-  "amount": 5000.0,
-  "status": "pending",
-  "timestamp": 1770727500,
-  "estimated_arrival": "2 hours"
-}
-```
-
-**Request Parameters:**
-
-- `swift_code` (required): Bank SWIFT code (e.g., "EQBLKENA" for Equity Bank Kenya)
-- `bank_account` (required): Recipient bank account number
-- `amount` (required): Amount in KES
-- `note` (optional): Transaction description
-
-**Common Kenya Bank SWIFT Codes:**
-
-```
-KCBLKENA   = KCB Group Limited
-BARCKENA   = Barclays Bank Kenya
-COBAKENAN  = Co-operative Bank Kenya
-SCBLKENA   = Standard Chartered Kenya
-CITIKENA   = Citibank Kenya
-DTBLKENA   = Diamond Trust Bank Kenya
-NBKEKENA   = National Bank of Kenya
-EQBLKENA   = Equity Bank Kenya
-HOUBEKEA   = Housing Finance Bank
-CBKEKENA   = Consolidated Bank Kenya
-```
-
----
-
-See [examples/](./examples/) directory for complete language-specific implementations with error handling and token refresh logic.
-
-## 🌐 API Versions
-
-| Version | Status   | Deprecation Date | Notes                                  |
-| ------- | -------- | ---------------- | -------------------------------------- |
-| v1      | Stable   | N/A              | Recommended for all new integrations   |
-| v2      | Beta     | TBD              | Enhanced features, backward compatible |
-| v3      | Planning | TBD              | Future improvements                    |
-
-## 📞 Support
-
-For integration assistance, technical issues, or questions:
-
-- **Email:** support@sellapay.co.ke
-- **Documentation:** https://docs.sellapay.co.ke
-- **API Status:** https://status.sellapay.co.ke
-
-## 📝 Changelog
-
-### Version 1.0.0 (Current - Feb 10, 2026)
-
-- ✅ JWT token-based authentication
-- ✅ Stateless API design
-- ✅ HMAC-SHA256 token signing
-- ✅ Multi-language support
-- ✅ Comprehensive error handling
-
----
-
-**Last Updated:** February 10, 2026  
-**Documentation Version:** 1.0.0
+- Make API calls only from a trusted backend over HTTPS.
+- Treat the complete `sk_test_...` or `sk_live_...` value as a password.
+- Never log API keys, webhook signing secrets, or authorization headers.
+- Do not mark an order paid based only on the `202` response; wait for a
+  verified `deposit.succeeded` webhook.
+- Deduplicate webhook deliveries using `X-Webhook-Delivery`.
