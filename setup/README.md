@@ -1,112 +1,60 @@
-# Setup & Installation Guides
+# Integration Setup
 
-## Table of Contents
-
-- [Environment Variables](./environment-variables.md)
-- [SDK Installation](./sdk-installation.md)
-- [Development Setup](./development-setup.md)
-- [Authentication Setup](./authentication-setup.md)
-
----
-
-## Quick Links
-
-- **[Python Setup](../examples/python/README.md#setup)** — Install dependencies for Python integration
-- **[JavaScript Setup](../examples/javascript/README.md#setup)** — Install Node.js dependencies
-- **[PHP Setup](../examples/php/README.md#setup)** — PHP configuration
-- **[Ruby Setup](../examples/ruby/README.md#setup)** — Ruby/Rails integration
+Use this guide to connect a backend service to Sellapay's current M-Pesa
+collection API.
 
 ## Prerequisites
 
-Before integrating the Sellapay API, ensure you have:
+- An active Sellapay business account with M-Pesa payments enabled.
+- Access to **Integrations → API credentials** in the business dashboard.
+- A server-side application that can send HTTPS requests and receive HTTPS
+  webhooks.
+- A publicly reachable HTTPS URL if you want to receive webhook events.
 
-1. **API Credentials**
-   - API Key (`X-API-KEY`)
-   - Secret Code (`X-API-SECRET`)
-   - Contact: support@sellapay.co.ke
+## Setup steps
 
-2. **HTTPS Certificate** (Production)
-   - Valid SSL/TLS certificate
-   - Certificate verification enabled
+1. Choose **Sandbox** or **Live** in the dashboard and copy the generated
+   secret key. Keep it on your server.
+2. Set `SELLAPAY_API_KEY` and `SELLAPAY_BASE_URL` as server environment
+   variables. See [environment variables](./environment-variables.md).
+3. Send a `POST /payments` request with a unique `Idempotency-Key`. The full
+   endpoint is `https://app.sellapay.co.ke/v1/payments`.
+4. Configure your webhook URL and copy its signing secret from
+   **Integrations → Webhooks**.
+5. Verify the webhook HMAC using the raw request body before updating an order
+   as paid. M-Pesa's provider callback is handled by Sellapay; your server
+   receives the separate Sellapay webhook.
+6. Test duplicate requests, invalid keys, and duplicate/out-of-order webhook
+   deliveries before enabling live payments.
 
-3. **Programming Language**
-   - Python 3.6+
-   - Node.js 14+
-   - PHP 7.4+
-   - Ruby 2.7+
-
-## Getting Started
-
-### 1. Obtain Credentials
-
-Contact your Sellapay account manager or visit the dashboard to get your API credentials.
-
-### 2. Set Environment Variables
-
-Create a `.env` file in your project root:
-
-```env
-SELLAPAY_API_KEY=your_actual_api_key
-SELLAPAY_API_SECRET=your_actual_secret
-SELLAPAY_BASE_URL=https://pay.sellapay.co.ke/api/v1
-```
-
-### 3. Choose Your Language
-
-Follow the setup guide for your preferred language in the [examples](../examples/) directory.
-
-### 4. Test Integration
-
-Use the provided examples to verify your setup works:
+## First request
 
 ```bash
-# Python
-python example.py
-
-# Node.js
-node example.js
-
-# PHP
-php example.php
-
-# Ruby
-ruby example.rb
+curl --request POST \
+  --url "${SELLAPAY_BASE_URL}/payments" \
+  --header "Authorization: Bearer ${SELLAPAY_API_KEY}" \
+  --header "Idempotency-Key: order_123_payment_1" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "amount": 1000,
+    "currency": "KES",
+    "method": "mpesa",
+    "phoneNumber": "0712345678",
+    "reference": "ORDER-123"
+  }'
 ```
 
-## Common Issues
+An accepted request returns HTTP `202`. The customer must approve the
+M-Pesa prompt; use the signed webhook to confirm the final status.
 
-### Issue: "Unauthorized" Response
+## Language examples
 
-**Cause:** Invalid or missing API credentials
+- [JavaScript / Node.js](../examples/javascript/README.md)
+- [Python](../examples/python/README.md)
+- [PHP](../examples/php/README.md)
+- [Ruby](../examples/ruby/README.md)
 
-**Solution:**
-
-- Verify credentials in `.env` file
-- Check if credentials have been rotated
-- Ensure headers are spelled correctly: `X-API-KEY` and `X-API-SECRET`
-
-### Issue: "Invalid or expired access token"
-
-**Cause:** Token has expired (default 3600 seconds)
-
-**Solution:**
-
-- Implement automatic token refresh
-- Call `authorize` endpoint again
-- Ensure token is included in subsequent requests
-
-### Issue: SSL Certificate Verification Error
-
-**Cause:** SSL certificate verification is failing
-
-**Solution:**
-
-- Ensure HTTPS is used (not HTTP)
-- Verify system certificates are up-to-date
-- In development only, you may disable verification (not recommended for production)
-
-## Next Steps
-
-- [Read the full API Reference](../api-reference.md)
-- [Review authentication details](./authentication-setup.md)
-- [Check your chosen language's examples](../examples/)
+See the [API reference](../api-reference.md) for the full request schema,
+error codes, idempotency behavior, webhook events, and signature verification.
+See [Webhooks and M-Pesa Callbacks](../webhooks.md) for the complete callback
+lifecycle and receiver implementation example.

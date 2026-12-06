@@ -77,7 +77,7 @@ git checkout -b fix/broken-javascript-example
 
 ### Before Submitting
 
-1. Check [existing issues](../../issues)
+1. Check [existing issues](https://github.com/silvavalleyafrica/sellapay-api-docs/issues)
 2. Search documentation for solutions
 3. Check [Troubleshooting Guide](./TROUBLESHOOTING.md)
 
@@ -222,17 +222,27 @@ Include working code:
 
 ```python
 # CORRECT: Complete, runnable example
+import os
 import requests
 
 response = requests.post(
-    'https://pay.sellapay.co.ke/api/v1/authorize',
+    'https://app.sellapay.co.ke/v1/payments',
     headers={
-        'X-API-KEY': 'your_api_key',
-        'X-API-SECRET': 'your_api_secret'
-    }
+        'Authorization': f"Bearer {os.environ['SELLAPAY_API_KEY']}",
+        'Idempotency-Key': 'order_123_payment_1',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'amount': 1000,
+        'currency': 'KES',
+        'method': 'mpesa',
+        'phoneNumber': '0712345678',
+        'reference': 'ORDER-123',
+    },
 )
-token = response.json()['access_token']
-print(token)
+if response.status_code != 202:
+    raise RuntimeError(response.json().get('error', 'Sellapay request failed'))
+payment = response.json()['payment']
 ```
 
 Don't include:
@@ -310,14 +320,26 @@ function createClient(apiKey, apiSecret) {
   // implementation
 }
 
-// Use async/await
-async function getBalance() {
-  try {
-    const response = await fetch("/getBalance");
-    return response.json();
-  } catch (error) {
-    console.error("Balance fetch failed:", error);
-  }
+// Use async/await and call the API from a trusted backend.
+async function createPayment(order, apiKey) {
+  const response = await fetch("https://app.sellapay.co.ke/v1/payments", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Idempotency-Key": `order_${order.id}_payment_1`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      amount: order.amountKes,
+      currency: "KES",
+      method: "mpesa",
+      phoneNumber: order.phoneNumber,
+      reference: order.reference,
+    }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Sellapay request failed");
+  return result.payment;
 }
 ```
 
