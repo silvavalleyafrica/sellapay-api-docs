@@ -100,12 +100,19 @@ to allow for an already-in-flight delivery signed before rotation.
 
 ## Event names
 
-The API endpoint `POST /v1/payments` creates M-Pesa wallet collections and
-therefore emits `deposit.*` events when `collectionMode` is `stk_push`.
-Hosted payment-link requests create a one-time invoice; after a customer starts
-checkout, its transaction emits `payment.*` events. The endpoint currently
-accepts M-Pesa only. Other events can be sent for other Sellapay business
-features:
+The public business API supports collections, M-Pesa payouts, and wallet
+transfers. The resulting event family depends on the operation:
+
+- `POST /v1/payments` with `collectionMode: "stk_push"` emits `deposit.*`.
+- A hosted payment link created with `POST /v1/payments` emits `payment.*`
+  only after the customer starts checkout.
+- `POST /v1/payouts/mobile` emits `withdrawal.*`.
+- `POST /v1/payouts/b2b` emits `payment.*`.
+- `POST /v1/transfers/internal` settles immediately and emits
+  `transfer.succeeded`.
+
+All current public API payment operations use M-Pesa where a provider payment
+is involved. The event catalog is:
 
 | Event | Meaning |
 | --- | --- |

@@ -4,29 +4,31 @@
 
 **Base URL:** `https://app.sellapay.co.ke/v1`
 
-Sellapay's server-to-server API currently lets an active business start an
-online collection through the payment methods enabled for that business.
-Sellapay supports a multi-method collections experience; availability varies
-by business and integration channel. This guide documents the current v1
-endpoint, which accepts M-Pesa collections using an STK Push or hosted
-one-time checkout link.
+Sellapay's server-to-server API lets an active business use its Sellapay
+wallet for M-Pesa collections and payouts, internal wallet transfers, balance
+queries, transaction lookups, and signed webhooks. M-Pesa is the supported
+external payment provider for public v1 collections and payouts.
 
 ## Current API scope
 
-The current public API has one endpoint:
+The current public API includes:
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `POST` | `/payments` | Create an M-Pesa STK Push payment or hosted checkout |
+| `GET` | `/authorize` | Validate a key and return its business/environment |
+| `GET` | `/balance` | Read the authenticated business wallet balance |
+| `POST` | `/payments` | Create an M-Pesa STK payment or hosted checkout |
+| `POST` | `/payouts/mobile` | Send a B2C payout to a Kenyan phone number |
+| `POST` | `/payouts/b2b` | Send a B2B payment to a Paybill or Till |
+| `POST` | `/transfers/internal` | Transfer funds to another Sellapay wallet |
+| `GET` | `/transactions` | List this business's sent and received transactions |
+| `GET` | `/transactions/{transactionId}` | Read transaction details |
+| `GET` | `/transactions/{transactionId}/status` | Read current transaction status |
+| `GET`, `PUT` | `/webhook` | Read or configure the business webhook |
 
-Other payment methods, such as Airtel Money or card, may be available through
-Sellapay products as they are enabled for a business. They are not accepted by
-this `/payments` endpoint unless they are explicitly added to its API contract.
-
-This API does not currently provide balance, mobile-payout, B2B, or Sellapay
-wallet-transfer endpoints. The legacy `/authorize`, JWT, `/getBalance`, and
-`/requestStkPush` examples found in older integrations do not describe the
-current API.
+`GET /authorize` validates the Bearer key; it does not exchange the key for a
+JWT or another access token. The legacy action-based PHP URL and
+`X-API-KEY`/`X-API-SECRET` headers are not used by this API.
 
 ## Quick start
 
@@ -82,8 +84,8 @@ An accepted request returns `202 Accepted`:
 The fee in this example is illustrative; the configured Sellapay fee can
 change. The STK prompt total is `amount + fee`. Ask the customer to approve the
 prompt, then use the webhook to learn whether the collection succeeded. See
-the [API reference](./api-reference.md) for request validation, responses,
-signatures, and retries.
+the [API reference](./api-reference.md) for all endpoints, request validation,
+responses, signatures, and retries.
 
 To let the customer open a Sellapay-hosted page instead, set
 `"collectionMode": "payment_link"` and omit `phoneNumber`. The API creates a
@@ -92,16 +94,17 @@ customer; the payment result is delivered to your configured webhook after
 they start and complete checkout. See the hosted-checkout example in the
 [API reference](./api-reference.md).
 
-### 3. Receive payment events
+### 3. Receive payment and wallet events
 
 Configure an HTTPS webhook endpoint in **Integrations → Webhooks**. Verify the
 `X-Webhook-Signature` using the signing secret shown in the dashboard, process
 the event idempotently, and return a `2xx` response. Sellapay sends
 `deposit.*` events for direct STK requests and `payment.*` events after a
-customer starts a hosted checkout. Wait for the matching `deposit.succeeded`
-or `payment.succeeded` event before fulfilling the order. Do not rely on
-delivery order: provider callbacks go to Sellapay, while your server receives
-the separate Sellapay webhook.
+customer starts a hosted checkout or B2B payment. Mobile payouts emit
+`withdrawal.*` events, and internal transfers emit `transfer.succeeded`.
+Wait for the matching success event before fulfilling the operation. Do not
+rely on delivery order: provider callbacks go to Sellapay, while your server
+receives the separate Sellapay webhook.
 
 See the [webhook and callback guide](./webhooks.md) for payloads, signature
 verification, acknowledgements, and retry behavior.
@@ -126,5 +129,5 @@ verification, acknowledgements, and retry behavior.
 - Treat the complete `sk_test_...` or `sk_live_...` value as a password.
 - Never log API keys, webhook signing secrets, or authorization headers.
 - Do not mark an order paid based only on an API response; wait for a verified
-  `deposit.succeeded` or `payment.succeeded` webhook for the selected flow.
+  success webhook for the selected flow.
 - Deduplicate webhook deliveries using `X-Webhook-Delivery`.

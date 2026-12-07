@@ -1,9 +1,8 @@
 # Integration Setup
 
-Use this guide to connect a backend service to Sellapay's current collection
-API. Sellapay supports multiple payment methods where enabled, but this
-version of the public endpoint accepts M-Pesa only through STK Push or a
-hosted one-time checkout link.
+Use this guide to connect a backend service to Sellapay's business API. The
+public v1 API supports M-Pesa collections and payouts, Sellapay wallet
+transfers, balance and transaction queries, and signed webhooks.
 
 ## Prerequisites
 
@@ -19,8 +18,9 @@ hosted one-time checkout link.
    secret key. Keep it on your server.
 2. Set `SELLAPAY_API_KEY` and `SELLAPAY_BASE_URL` as server environment
    variables. See [environment variables](./environment-variables.md).
-3. Send a `POST /payments` request with a unique `Idempotency-Key`. The full
-   endpoint is `https://app.sellapay.co.ke/v1/payments`.
+3. Send API requests to `https://app.sellapay.co.ke/v1`. Use a unique
+   `Idempotency-Key` for every payment, payout, or transfer request. The
+   [API reference](../api-reference.md) lists all supported endpoints.
 4. Configure your webhook URL and copy its signing secret from
    **Integrations → Webhooks**.
 5. Verify the webhook HMAC using the raw request body before updating an order

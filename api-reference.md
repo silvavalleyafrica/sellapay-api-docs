@@ -1,11 +1,10 @@
 # Sellapay API v1 Reference
 
-This document describes the current server-to-server integration API hosted at
-`https://app.sellapay.co.ke`. Sellapay supports collections through the
-payment methods enabled for each business and integration channel. This
-version of the public API currently exposes M-Pesa collections only; older
-documentation for JWT authorization, balance queries, and payout endpoints
-is obsolete.
+This document describes the current server-to-server business API hosted at
+`https://app.sellapay.co.ke`. The API supports M-Pesa collections and payouts,
+Sellapay wallet transfers, balance and transaction queries, and signed
+business webhooks. M-Pesa is the supported provider for the documented
+collection and payout endpoints.
 
 ## Base URL
 
@@ -13,12 +12,23 @@ is obsolete.
 https://app.sellapay.co.ke/v1
 ```
 
-All examples use the same base URL. The API key must match the payment
+All examples use the same base URL. The API key must match the M-Pesa
 environment configured for the account.
 
-The current endpoint accepts `method: "mpesa"`. Other methods, such as Airtel
-Money or card, may be available through Sellapay products when enabled, but
-they are not accepted by this endpoint unless added to this API contract.
+## Endpoint index
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/v1/authorize` | Validate a key and return its business/environment |
+| `GET` | `/v1/balance` | Read the authenticated business wallet balance |
+| `POST` | `/v1/payments` | Create an M-Pesa STK charge or hosted payment link |
+| `POST` | `/v1/payouts/mobile` | Send a B2C payout to a Kenyan mobile number |
+| `POST` | `/v1/payouts/b2b` | Send a B2B payment to a Paybill or Till |
+| `POST` | `/v1/transfers/internal` | Transfer funds to another Sellapay wallet |
+| `GET` | `/v1/transactions` | List this business's sent and received transactions |
+| `GET` | `/v1/transactions/{transactionId}` | Read transaction details |
+| `GET` | `/v1/transactions/{transactionId}/status` | Read current transaction status |
+| `GET`, `PUT` | `/v1/webhook` | Read or configure the business webhook |
 
 ## Authentication
 
@@ -28,15 +38,17 @@ Send the business secret key directly as a Bearer token:
 Authorization: Bearer sk_live_<secret>
 ```
 
-There is no `/authorize` exchange and no access token to obtain or refresh.
-Keys are created in the business dashboard under **Integrations → API
+`GET /v1/authorize` validates the Bearer key and returns the bound business
+and environment; it does not exchange the key for a JWT or another access
+token. Keys are created in the business dashboard under **Integrations → API
 credentials**. Sandbox secrets start with `sk_test_`; live secrets start with
 `sk_live_`. The secret suffix is 48 hexadecimal characters.
 
 Keys are displayed only when created or regenerated. Keep them on your server,
 and regenerate a key immediately if it may have been exposed. Using a key for
-the wrong environment, an inactive business, or a business without M-Pesa
-enabled is rejected.
+the wrong environment or an inactive business is rejected. M-Pesa collection
+and payout endpoints also require M-Pesa to be enabled for the business;
+mobile and B2B payouts require verified business KYC.
 
 ## Endpoint: create an M-Pesa payment or checkout
 
@@ -211,19 +223,239 @@ Retry a link request with the same `Idempotency-Key` and identical request
 details to receive the same checkout URL. Reusing the key with different
 details, or reusing a hosted-link key for an STK request, returns `409 Conflict`.
 
-### Error responses
+## Business wallet endpoints
 
-Errors are JSON objects with an `error` message.
+The following endpoints use the Bearer API key to identify the business
+wallet. Clients cannot supply a different `businessId`. Payment, payout, and
+transfer write requests require a unique `Idempotency-Key` between 8 and 128
+characters; reuse the same key and request details when safely retrying.
+
+### Authorize and read the balance
+
+`GET /v1/authorize` validates the API key without issuing a new token:
+
+```bash
+curl --request GET \
+  --url https://app.sellapay.co.ke/v1/authorize \
+  --header "Authorization: Bearer $SELLAPAY_API_KEY"
+```
+
+```json
+{
+  "authorized": true,
+  "businessId": "7eb598b5-31a4-4c7f-9f4f-2be1b9c9b002",
+  "environment": "live"
+}
+```
+
+`GET /v1/balance` returns the wallet's available and reserved balances:
+
+```json
+{
+  "account": "SP123456",
+  "balance": {
+    "available": 5000,
+    "reserved": 0,
+    "currency": "KES"
+  }
+}
+```
+
+### Mobile payout
+
+`POST /v1/payouts/mobile` sends a B2C payout to a Kenyan mobile number. It
+requires an active business, M-Pesa enabled for the business, verified KYC,
+and sufficient available wallet funds. The amount must be a whole KES value
+of at least 10; amount plus fee cannot exceed KES 250,000.
+
+```http
+POST /v1/payouts/mobile
+Authorization: Bearer <business-api-key>
+Idempotency-Key: refund_123
+Content-Type: application/json
+```
+
+```json
+{
+  "amount": 1000,
+  "phoneNumber": "0712345678",
+  "reference": "ORDER-123",
+  "note": "Refund"
+}
+```
+
+`reference` is optional and limited to 12 letters, numbers, underscores, or
+hyphens. `note` is optional and limited to 120 characters. An accepted payout
+returns `202 Accepted`; funds plus fee remain reserved until M-Pesa confirms
+the result:
+
+```json
+{
+  "transaction": {
+    "id": "2e8ef9b6-1354-4c8f-a476-d84eb5cf2d53",
+    "type": "mobile_payout",
+    "status": "pending",
+    "amount": 1000,
+    "fee": 5,
+    "totalDebit": 1005,
+    "phoneNumber": "254712345678",
+    "destinationAccount": null,
+    "reference": "ORDER-123",
+    "createdAt": "2026-12-07T10:00:00.000Z"
+  },
+  "message": "Payout submitted; the wallet amount is reserved until M-Pesa confirms the result"
+}
+```
+
+### Paybill or Till payout
+
+`POST /v1/payouts/b2b` sends a B2B payment to a Paybill or Till. It requires
+verified business KYC and available wallet funds. `receiverType` defaults to
+`paybill`; `receiverShortcode` must contain 5–10 digits. For Paybill,
+`accountReference` is optional and limited to 12 characters. For Till it is
+optional. `note` is optional and limited to 120 characters.
+
+```http
+POST /v1/payouts/b2b
+Authorization: Bearer <business-api-key>
+Idempotency-Key: invoice_100
+Content-Type: application/json
+```
+
+```json
+{
+  "amount": 1000,
+  "receiverType": "paybill",
+  "receiverShortcode": "123456",
+  "accountReference": "INV-100",
+  "note": "Invoice payment"
+}
+```
+
+The amount plus fee cannot exceed KES 250,000. The response is
+`202 Accepted`; the wallet amount plus fee remains reserved while awaiting
+M-Pesa's result. A definitive insufficient Working Account response remains
+pending and is retried automatically every 10 minutes. An ambiguous `unknown`
+result is not retried automatically and must be reconciled before any manual
+retry. Automatic retries run in the Sellapay server process, so that service
+must remain online.
+
+### Sellapay wallet transfer
+
+`POST /v1/transfers/internal` transfers funds immediately to another
+Sellapay wallet. `destinationAccount` must be a Sellapay account number
+(6–20 characters); `note` is optional and limited to 120 characters.
+
+```http
+POST /v1/transfers/internal
+Authorization: Bearer <business-api-key>
+Idempotency-Key: transfer_123
+Content-Type: application/json
+```
+
+```json
+{
+  "amount": 1000,
+  "destinationAccount": "SP987654",
+  "note": "Invoice payment"
+}
+```
+
+The transfer settles immediately. The sender is debited the amount plus fee;
+the recipient receives the amount. A new transfer returns `201 Created`;
+replaying the same idempotency key and request returns the existing transfer.
+The response contains a `transaction` object with `type: "internal_transfer"`
+and `status: "succeeded"`.
+
+### List and inspect transactions
+
+`GET /v1/transactions` lists transactions sent from or received by the
+authenticated business wallet. Supported query parameters:
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `page` | `1` | 1-based page number |
+| `pageSize` | `50` | Results per page; maximum `100` |
+| `status` | — | `pending`, `unknown`, `succeeded`, or `failed` |
+| `fromDate` | — | Inclusive start date in `YYYY-MM-DD` format |
+| `toDate` | — | Inclusive end date in `YYYY-MM-DD` format |
+
+```json
+{
+  "transactions": [
+    {
+      "id": "2e8ef9b6-1354-4c8f-a476-d84eb5cf2d53",
+      "type": "b2b_paybill",
+      "status": "succeeded",
+      "amount": 1000,
+      "fee": 5,
+      "totalDebit": 1005,
+      "phoneNumber": null,
+      "destinationAccount": "paybill:123456:INV-100",
+      "reference": "INV-100",
+      "createdAt": "2026-12-07T10:00:00.000Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pageSize": 50,
+    "total": 1,
+    "hasMore": false
+  }
+}
+```
+
+`GET /v1/transactions/{transactionId}` and
+`GET /v1/transactions/{transactionId}/status` both return
+`{ "transaction": { ... } }` with the transaction fields shown above. The
+transaction ID must be a UUID belonging to the authenticated business as
+sender or recipient.
+
+### Configure the business webhook
+
+`GET /v1/webhook` returns the configured URL and the signing secret for the
+authenticated business. `PUT /v1/webhook` sets an HTTPS URL that resolves to
+public IP addresses only:
+
+```http
+PUT /v1/webhook
+Authorization: Bearer <business-api-key>
+Content-Type: application/json
+```
+
+```json
+{ "webhookUrl": "https://merchant.example/webhooks/sellapay" }
+```
+
+Send `{ "webhookUrl": "" }` or `{ "webhookUrl": null }` to clear the URL.
+Both methods return:
+
+```json
+{
+  "webhookUrl": "https://merchant.example/webhooks/sellapay",
+  "signingSecret": "<business webhook signing secret>"
+}
+```
+
+Treat `signingSecret` as a server-side secret; never expose it to browsers,
+customers, or logs. See [Callbacks and webhooks](./webhooks.md) for signature
+verification and event handling.
+
+### API errors
+
+Errors are JSON objects with an `error` message. Exact messages can vary by
+route; provider response details and server configuration values are not
+returned to API clients.
 
 | HTTP status | Meaning | Typical cause |
 | --- | --- | --- |
-| `400 Bad Request` | Invalid request | Missing/invalid field, unsupported currency or method, invalid Kenyan phone number, invalid expiry, or invalid idempotency key |
+| `400 Bad Request` | Invalid request | Missing or invalid field, unsupported currency or method, invalid phone number, invalid expiry, or invalid idempotency key |
 | `401 Unauthorized` | API key rejected | Missing, malformed, revoked, or incorrect secret |
-| `403 Forbidden` | Key or business cannot make this request | Inactive business, M-Pesa disabled, or key environment does not match the configured M-Pesa environment |
-| `404 Not Found` | Business payment wallet unavailable | The business wallet could not be found |
-| `409 Conflict` | Idempotency conflict | Key was reused for a different payment |
-| `502 Bad Gateway` | Payment request could not be completed | A generic client-safe error; provider response details are not returned |
-| `503 Service Unavailable` | Payment service is unavailable | A generic client-safe error; server configuration details are not returned |
+| `403 Forbidden` | Key or business cannot make this request | Inactive business, environment mismatch, M-Pesa disabled for a M-Pesa operation, or KYC requirement not met |
+| `404 Not Found` | Requested resource was not found | Transaction, wallet, or transfer destination is not available to the business |
+| `409 Conflict` | Request conflicts with current state | Idempotency key reused for different details or insufficient available wallet funds |
+| `502 Bad Gateway` | Provider request could not be completed | Client-safe rejection; provider response details are not returned |
+| `503 Service Unavailable` | Payment service is unavailable | Client-safe configuration error; server configuration details are not returned |
 | `500 Internal Server Error` | Unexpected server error | Retry safely with the same idempotency key and contact support if it persists |
 
 Example:
@@ -267,10 +499,9 @@ Content-Type: application/json
 
 M-Pesa sends provider callbacks to Sellapay. Your integration receives separate
 outbound Sellapay webhooks; do not send or host provider callback payloads.
-`collectionMode: "stk_push"` emits `deposit.*` webhooks. A hosted checkout
-emits `payment.*` webhooks after the customer starts paying. Other enabled
-business flows can also emit `payment.*`, `withdrawal.*`, and
-`transfer.succeeded` events.
+Direct STK collections emit `deposit.*`; hosted checkout and B2B payments emit
+`payment.*`; mobile payouts emit `withdrawal.*`; and internal wallet transfers
+emit `transfer.succeeded`.
 
 See the dedicated [Webhooks and Provider Callbacks guide](./webhooks.md) for the
 provider callback responsibilities, normalized event catalog, payload
@@ -278,9 +509,12 @@ examples, HMAC signature verification, deduplication, and delivery retries.
 
 ## Current limitations
 
-- `POST /v1/payments` is the only public v1 operation currently documented.
-- This endpoint accepts M-Pesa collections using STK Push or hosted checkout;
-  it does not initiate payouts.
-- There is no public v1 balance or payment-status polling endpoint. Track final
-  outcomes through verified webhooks and the Sellapay dashboard.
-- A `202` response means accepted for processing, not paid.
+- M-Pesa is the supported provider for the documented public collection and
+  payout operations. Other payment providers are not part of this API
+  contract.
+- `POST /v1/payouts/b2b` supports Paybill and Till. A generic bank-account or
+  SWIFT transfer is not available; use a bank Paybill when the bank supports
+  it.
+- `202 Accepted` means a payment or payout was accepted for processing, not
+  that it succeeded. Verify final status through signed webhooks or the
+  transaction query endpoints.

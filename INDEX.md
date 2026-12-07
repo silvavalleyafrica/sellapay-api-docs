@@ -26,10 +26,20 @@
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `https://app.sellapay.co.ke/v1/payments` | Create an M-Pesa STK payment or hosted checkout |
+| `GET` | `https://app.sellapay.co.ke/v1/authorize` | Validate a business API key |
+| `GET` | `https://app.sellapay.co.ke/v1/balance` | Read the business wallet balance |
+| `POST` | `https://app.sellapay.co.ke/v1/payments` | Create STK collection or hosted checkout |
+| `POST` | `https://app.sellapay.co.ke/v1/payouts/mobile` | Send a mobile payout |
+| `POST` | `https://app.sellapay.co.ke/v1/payouts/b2b` | Pay a Paybill or Till |
+| `POST` | `https://app.sellapay.co.ke/v1/transfers/internal` | Transfer to a Sellapay wallet |
+| `GET` | `https://app.sellapay.co.ke/v1/transactions` | List business transactions |
+| `GET` | `https://app.sellapay.co.ke/v1/transactions/{transactionId}` | Read transaction details |
+| `GET` | `https://app.sellapay.co.ke/v1/transactions/{transactionId}/status` | Read transaction status |
+| `GET`, `PUT` | `https://app.sellapay.co.ke/v1/webhook` | Read or set the business webhook |
 
-The public API currently authenticates with direct Bearer API keys and reports
-payment results asynchronously through signed webhooks. Sellapay supports a
-multi-method collections experience where enabled, while the current public
-v1 payment endpoint accepts M-Pesa only. Legacy JWT, balance, and payout
-examples are not part of the current contract.
+The public API authenticates with direct Bearer API keys and reports
+asynchronous payment and payout results through signed webhooks. `GET
+/v1/authorize` validates the key; there is no JWT exchange. The public API
+uses M-Pesa for external collections and payouts and also supports internal
+Sellapay wallet transfers. See the [API reference](./api-reference.md) for
+authentication, request schemas, responses, and limitations.

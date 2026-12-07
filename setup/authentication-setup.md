@@ -1,8 +1,9 @@
 # API Key Authentication
 
-Sellapay's current public API authenticates every request with a business
-secret API key sent directly as a Bearer token. There is no JWT token
-exchange, `/authorize` endpoint, or refresh token.
+Sellapay's public API authenticates every request with a business secret API
+key sent directly as a Bearer token. `GET /v1/authorize` validates the key and
+returns its business and environment context; it does not exchange the key
+for a JWT or another access token. There is no refresh token.
 
 ## Get a key
 
@@ -42,8 +43,13 @@ curl --request POST \
 
 The key is bound to a business and environment. The backend must be configured
 for the matching M-Pesa environment. A mismatched environment, inactive
-business, disabled M-Pesa payment method, missing key, or invalid key is
-rejected.
+business, missing key, or invalid key is rejected on all endpoints. M-Pesa
+collection and payout endpoints additionally require that M-Pesa is enabled
+for the business.
+
+Use the authenticated business key for all supported v1 endpoints, including
+balance, payout, transfer, transaction, and webhook operations. See the
+[API reference](../api-reference.md) for each endpoint's required fields.
 
 ## Protect credentials
 
